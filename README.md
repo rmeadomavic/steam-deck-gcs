@@ -154,14 +154,48 @@ Instead of USB serial, you can use the Nomad's WiFi backpack:
 2. Connect Steam Deck WiFi to `ExpressLRS TX Backpack` (password: `expresslrs`)
 3. In QGC/MP, connect via **UDP port 14550**
 
-### MAVProxy (advanced)
+### MAVProxy (CLI GCS with working joystick)
 
-MAVProxy provides a CLI-based GCS with joystick support:
+MAVProxy is a lightweight CLI-based GCS. Unlike Mission Planner, its joystick module **works on Linux** — making it the best option for RC control from the Steam Deck's built-in sticks.
+
+The install script sets up MAVProxy in a Python venv with a Steam Deck joystick config.
 
 ```bash
-. ~/.nix-profile/etc/profile.d/nix.sh
-pip install MAVProxy
-mavproxy.py --master=/dev/ttyACM0 --baudrate=460800 --load-module joystick
+# Launch (defaults to /dev/ttyACM0 @ 460800)
+mavproxy-gcs
+
+# Custom port/baud
+mavproxy-gcs /dev/ttyUSB0 115200
+```
+
+#### Steam Deck Joystick Mapping (Mode 2)
+
+The included `steam-deck.yml` config maps:
+
+| Control | Channel | Function |
+|---------|---------|----------|
+| Left stick Y | CH3 | Throttle |
+| Left stick X | CH4 | Yaw |
+| Right stick Y | CH2 | Pitch |
+| Right stick X | CH1 | Roll |
+| A / B / X / Y | CH5 | Flight modes (Stabilize/Loiter/Guided/RTL) |
+| LB / RB | CH7 / CH8 | Arm / Disarm |
+| Left trigger | CH9 | Aux (gimbal tilt, etc.) |
+| Right trigger | CH10 | Aux |
+| D-pad X | CH6 | Aux toggle |
+
+Edit `~/.mavproxy/joysticks/steam-deck.yml` to customize.
+
+#### Useful MAVProxy Commands
+
+```
+joystick status          # verify joystick is detected
+joystick redetect        # re-scan for joysticks
+mode GUIDED              # switch flight mode
+arm throttle             # arm the vehicle
+disarm                   # disarm
+wp list                  # list waypoints
+param show SERIAL*       # show serial params
 ```
 
 ## Known Limitations

@@ -92,7 +92,25 @@ fi
 
 # --- Scripts and desktop entries ---
 echo ""
-echo "[5/5] Installing launcher scripts and desktop entries..."
+echo "[5/7] Installing MAVProxy (CLI GCS with joystick support)..."
+MAVPROXY_VENV="$HOME/.local/share/mavproxy-venv"
+if [ -f "$MAVPROXY_VENV/bin/mavproxy.py" ]; then
+    echo "  MAVProxy already installed."
+else
+    python3 -m venv "$MAVPROXY_VENV"
+    "$MAVPROXY_VENV/bin/pip" install MAVProxy pygame setuptools
+    echo "  MAVProxy installed."
+fi
+
+echo ""
+echo "[6/7] Installing MAVProxy joystick config for Steam Deck..."
+mkdir -p "$HOME/.mavproxy/joysticks"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+cp "$SCRIPT_DIR/config/steam-deck.yml" "$HOME/.mavproxy/joysticks/"
+echo "  Joystick config installed to ~/.mavproxy/joysticks/steam-deck.yml"
+
+echo ""
+echo "[7/7] Installing launcher scripts and desktop entries..."
 mkdir -p "$HOME/.local/bin"
 
 # Mission Planner launcher
@@ -115,6 +133,21 @@ echo "Done. Nix, Mission Planner, and QGroundControl should still be working."
 echo "If mono is missing, run: . ~/.nix-profile/etc/profile.d/nix.sh && mono --version"
 RECOVERY
 chmod +x "$HOME/.local/bin/gcs-post-update"
+
+# MAVProxy launcher
+cat > "$HOME/.local/bin/mavproxy-gcs" << 'MAVLAUNCHER'
+#!/bin/bash
+. "$HOME/.nix-profile/etc/profile.d/nix.sh"
+source "$HOME/.local/share/mavproxy-venv/bin/activate"
+PORT="${1:-/dev/ttyACM0}"
+BAUD="${2:-460800}"
+echo "=== Steam Deck MAVProxy GCS ==="
+echo "Port: $PORT  Baud: $BAUD"
+echo ""
+exec systemd-inhibit --what=idle --who="MAVProxy" --why="GCS active" \
+    mavproxy.py --master="$PORT" --baudrate="$BAUD" --load-module joystick --aircraft=SteamDeckGCS "$@"
+MAVLAUNCHER
+chmod +x "$HOME/.local/bin/mavproxy-gcs"
 
 # Desktop entry for Mission Planner
 mkdir -p "$HOME/.local/share/applications"
@@ -158,5 +191,6 @@ echo ""
 echo "Launch commands:"
 echo "  QGroundControl:  flatpak run org.mavlink.qgroundcontrol"
 echo "  Mission Planner: mission-planner"
+echo "  MAVProxy:        mavproxy-gcs [port] [baud]"
 echo ""
 echo "After SteamOS updates, run: gcs-post-update"
