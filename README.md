@@ -12,7 +12,7 @@ This guide covers setting up **QGroundControl** and **Mission Planner** on a Ste
 - ELRS dual-band (2.4GHz + 868/915MHz) Gemini link to the aircraft
 - Full GCS telemetry, mission planning, and parameter tuning
 - RC stick control via QGC joystick mapping (Steam Deck built-in controls)
-- Everything persists across SteamOS updates
+- User-installed software and configuration persist across SteamOS updates; the `/etc` udev symlink must be restored afterward
 
 ## Bill of Materials
 

@@ -8,8 +8,16 @@
 . "$HOME/.nix-profile/etc/profile.d/nix.sh"
 source "$HOME/.local/share/mavproxy-venv/bin/activate"
 
-PORT="${1:-/dev/ttyACM0}"
-BAUD="${2:-460800}"
+PORT="/dev/ttyACM0"
+BAUD="460800"
+if [ "$#" -gt 0 ]; then
+    PORT="$1"
+    shift
+fi
+if [ "$#" -gt 0 ]; then
+    BAUD="$1"
+    shift
+fi
 
 echo "=== Steam Deck MAVProxy GCS ==="
 echo "Port: $PORT  Baud: $BAUD"

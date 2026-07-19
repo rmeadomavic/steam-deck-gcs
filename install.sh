@@ -5,7 +5,7 @@ echo "=== Steam Deck GCS Installer ==="
 echo ""
 
 # --- QGroundControl ---
-echo "[1/5] Installing QGroundControl via Flatpak..."
+echo "[1/7] Installing QGroundControl via Flatpak..."
 if flatpak list --user | grep -q org.mavlink.qgroundcontrol; then
     echo "  QGroundControl already installed, updating..."
     flatpak update -y --user org.mavlink.qgroundcontrol
@@ -17,7 +17,7 @@ echo "  Done."
 
 # --- Nix ---
 echo ""
-echo "[2/5] Setting up Nix package manager..."
+echo "[2/7] Setting up Nix package manager..."
 if command -v nix &>/dev/null; then
     echo "  Nix already installed."
 elif [ -f "$HOME/.nix-profile/etc/profile.d/nix.sh" ]; then
@@ -47,7 +47,7 @@ echo "  Nix $(nix --version)"
 
 # --- Mono ---
 echo ""
-echo "[3/5] Installing Mono via Nix..."
+echo "[3/7] Installing Mono via Nix..."
 if command -v mono &>/dev/null; then
     echo "  Mono already installed: $(mono --version | head -1)"
 else
@@ -57,7 +57,7 @@ fi
 
 # --- Mission Planner ---
 echo ""
-echo "[4/5] Setting up Mission Planner..."
+echo "[4/7] Setting up Mission Planner..."
 MP_DIR="$HOME/.local/share/mission-planner"
 
 if [ -f "$MP_DIR/MissionPlanner.exe" ]; then
@@ -139,8 +139,16 @@ cat > "$HOME/.local/bin/mavproxy-gcs" << 'MAVLAUNCHER'
 #!/bin/bash
 . "$HOME/.nix-profile/etc/profile.d/nix.sh"
 source "$HOME/.local/share/mavproxy-venv/bin/activate"
-PORT="${1:-/dev/ttyACM0}"
-BAUD="${2:-460800}"
+PORT="/dev/ttyACM0"
+BAUD="460800"
+if [ "$#" -gt 0 ]; then
+    PORT="$1"
+    shift
+fi
+if [ "$#" -gt 0 ]; then
+    BAUD="$1"
+    shift
+fi
 echo "=== Steam Deck MAVProxy GCS ==="
 echo "Port: $PORT  Baud: $BAUD"
 echo ""
@@ -168,14 +176,16 @@ DESKTOP
 mkdir -p "$HOME/.config/udev-rules"
 cat > "$HOME/.config/udev-rules/99-serial-gcs.rules" << 'UDEV'
 # Give user access to USB serial devices (ELRS TX modules, flight controllers)
-SUBSYSTEM=="tty", ATTRS{idVendor}=="*", MODE="0666"
 # ESP32-based ELRS devices (RadioMaster Nomad)
-SUBSYSTEM=="tty", ATTRS{idVendor}=="303a", MODE="0666"
-SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", MODE="0666"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="303a", MODE="0660", TAG+="uaccess"
 # Silicon Labs CP210x
-SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", MODE="0666"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", MODE="0660", TAG+="uaccess"
+# WCH CH340
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", MODE="0660", TAG+="uaccess"
 # FTDI
-SUBSYSTEM=="tty", ATTRS{idVendor}=="0403", MODE="0666"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="0403", MODE="0660", TAG+="uaccess"
+# STM virtual COM ports
+SUBSYSTEM=="tty", ATTRS{idVendor}=="0483", MODE="0660", TAG+="uaccess"
 UDEV
 
 echo "  Launcher scripts installed."
